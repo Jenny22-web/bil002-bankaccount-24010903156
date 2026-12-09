@@ -225,29 +225,97 @@ class AccountServiceBlackBoxTest {
 
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
 
+    // ST-01 | ACTIVE --freeze--> FROZEN
     @Test
     void hesap_aktiftenDonduruldu() {
-        // TODO
+        String no = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+        assertEquals(AccountStatus.FROZEN, durum(no));
+        assertEquals(100.0, bakiye(no), TOLERANS); // R-5.2
     }
-
+    // ST-06 | FROZEN --unfreeze--> ACTIVE
     @Test
     void hesap_donduruldutanAktife() {
-        // TODO
+        String no = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+        accountService.unfreezeAccount(no);
+        assertEquals(AccountStatus.ACTIVE, durum(no));
+        assertEquals(100.0, bakiye(no), TOLERANS); // R-6.2
     }
-
+    // ST-03 | ACTIVE --close [bakiye = 0]--> CLOSED
     @Test
     void hesap_aktiftenKapali() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(no);
+        assertEquals(AccountStatus.CLOSED, durum(no));
     }
-
+    // ST-10 | CLOSED --unfreeze--> reddedilir (kapalı hesap tekrar açılamaz)
     @Test
     void hesap_kapaliHesapYenidenAcilamaz() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(no);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.unfreezeAccount(no));
+        assertEquals(AccountStatus.CLOSED, durum(no));
     }
-
+    // ST-07 | FROZEN --close [bakiye = 0]--> CLOSED
     @Test
     void hesap_dondurulmusHesapKapatma_bakiyeSifirsa() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.freezeAccount(no);
+        accountService.closeAccount(no);
+        assertEquals(AccountStatus.CLOSED, durum(no));
+    }
+
+    // ST-02 | ACTIVE --unfreeze--> reddedilir
+    @Test
+    void hesap_aktifHesapCozulemez() {
+        String no = yeniHesap("STANDARD", 100.0);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.unfreezeAccount(no));
+        assertEquals(AccountStatus.ACTIVE, durum(no));
+    }
+
+    // ST-04 | ACTIVE --close [bakiye != 0]--> reddedilir. Rapor: H-09
+    @Tag("hata")
+    @Test
+    void hesap_bakiyeliAktifHesapKapatilamaz() {
+        String no = yeniHesap("STANDARD", 100.0);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.closeAccount(no));
+        assertEquals(AccountStatus.ACTIVE, durum(no));
+    }
+
+    // ST-05 | FROZEN --freeze--> reddedilir (zaten dondurulmuş). Rapor: H-08
+    @Tag("hata")
+    @Test
+    void hesap_dondurulmusHesapTekrarDondurulamaz() {
+        String no = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.freezeAccount(no));
+    }
+
+    // ST-08 | FROZEN --close [bakiye != 0]--> reddedilir. Rapor: H-09
+    @Tag("hata")
+    @Test
+    void hesap_bakiyeliDondurulmusHesapKapatilamaz() {
+        String no = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.closeAccount(no));
+        assertEquals(AccountStatus.FROZEN, durum(no));
+    }
+
+    // ST-09 | CLOSED --freeze--> reddedilir
+    @Test
+    void hesap_kapaliHesapDondurulamaz() {
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(no);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.freezeAccount(no));
+    }
+
+    // ST-11 | CLOSED --close--> reddedilir (zaten kapalı)
+    @Test
+    void hesap_kapaliHesapTekrarKapatilamaz() {
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(no);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.closeAccount(no));
     }
 
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
