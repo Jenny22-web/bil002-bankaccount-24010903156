@@ -117,34 +117,110 @@ class AccountServiceBlackBoxTest {
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
 
+    // BVA-01 | R-2.2: sınır 0 → reddedilmeli. Rapor: H-02
+    @Tag("hata")
     @Test
     void deposit_sifirTL_sinirDegeri() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        assertThrows(IllegalArgumentException.class, () -> accountService.deposit(no, 0.00));
     }
-
+    // BVA-02 | R-2.2 + G-1: sınırın hemen üstü 0,01 → kabul
     @Test
     void deposit_birKurus_minimumGecerli() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.deposit(no, 0.01);
+        assertEquals(0.01, bakiye(no), TOLERANS);
     }
-
+    // BVA-03 | Bölüm 3: STANDARD tek seferde tam 10.000,00 → kabul (dahil)
     @Test
     void deposit_standartMaksimum_10000TL() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        accountService.deposit(no, 10_000.00);
+        assertEquals(10_000.00, bakiye(no), TOLERANS);
     }
-
+    // BVA-04 | Bölüm 3: STANDARD 10.000,01 → reddedilir (422)
     @Test
     void deposit_standartMaksimumuAsan_10001TL() {
-        // TODO
+        String no = yeniHesap("STANDARD", 0.0);
+        assertThrows(LimitExceededException.class, () -> accountService.deposit(no, 10_000.01));
+        assertEquals(0.0, bakiye(no), TOLERANS);
     }
-
+    // BVA-07 | R-3.4: bakiyenin tamamı çekilebilir (sonra bakiye 0). Rapor: H-03
+    @Tag("hata")
     @Test
     void withdraw_tamBakiye_cekilebilmeli() {
-        // TODO
+        String no = yeniHesap("STANDARD", 300.0);
+        accountService.withdraw(no, 300.0);
+        assertEquals(0.0, bakiye(no), TOLERANS);
     }
-
+    // BVA-08 | R-3.4: bakiye + 0,01 → reddedilir (422)
     @Test
     void withdraw_bakiyedenFazla_reddedilmeli() {
-        // TODO
+        String no = yeniHesap("STANDARD", 300.0);
+        assertThrows(InsufficientBalanceException.class, () -> accountService.withdraw(no, 300.01));
+        assertEquals(300.0, bakiye(no), TOLERANS);
+    }
+
+    // BVA-05 | Bölüm 3: PREMIUM tam 50.000,00 → kabul
+    @Test
+    void deposit_premiumMaksimum_50000TL() {
+        String no = yeniHesap("PREMIUM", 0.0);
+        accountService.deposit(no, 50_000.00);
+        assertEquals(50_000.00, bakiye(no), TOLERANS);
+    }
+
+    // BVA-06 | Bölüm 3: PREMIUM 50.000,01 → reddedilir (422)
+    @Test
+    void deposit_premiumMaksimumuAsan_50000TL01() {
+        String no = yeniHesap("PREMIUM", 0.0);
+        assertThrows(LimitExceededException.class, () -> accountService.deposit(no, 50_000.01));
+    }
+
+    // BVA-09 | Bölüm 3: STANDARD günlük toplam tam 5.000,00 → kabul
+    @Test
+    void withdraw_standartGunlukLimit_5000TL_kabul() {
+        String no = yeniHesap("STANDARD", 10_000.0);
+        accountService.withdraw(no, 5_000.00);
+        assertEquals(5_000.00, bakiye(no), TOLERANS);
+    }
+
+    // BVA-10 | Bölüm 3: STANDARD günlük toplam 5.000,01 → reddedilir (422)
+    @Test
+    void withdraw_standartGunlukLimitiAsan_5000TL01_reddedilmeli() {
+        String no = yeniHesap("STANDARD", 10_000.0);
+        assertThrows(LimitExceededException.class, () -> accountService.withdraw(no, 5_000.01));
+    }
+
+    // BVA-11 | Bölüm 3: PREMIUM günlük toplam tam 20.000,00 → kabul (dahil). Rapor: H-05
+    @Tag("hata")
+    @Test
+    void withdraw_premiumGunlukLimit_20000TL_kabul() {
+        String no = yeniHesap("PREMIUM", 30_000.0);
+        accountService.withdraw(no, 20_000.00);
+        assertEquals(10_000.00, bakiye(no), TOLERANS);
+    }
+
+    // BVA-12 | Bölüm 3: PREMIUM 20.000,01 → reddedilir (422)
+    @Test
+    void withdraw_premiumGunlukLimitiAsan_20000TL01_reddedilmeli() {
+        String no = yeniHesap("PREMIUM", 30_000.0);
+        assertThrows(LimitExceededException.class, () -> accountService.withdraw(no, 20_000.01));
+    }
+
+    // BVA-13 | R-1.4: başlangıç bakiyesi tam 0 → kabul
+    @Test
+    void createAccount_sifirBaslangicBakiyesi_kabul() {
+        Account hesap = accountService.createAccount("Ayse", "STANDARD", 0.0);
+        assertEquals(0.0, hesap.getBalance(), TOLERANS);
+        assertEquals(AccountStatus.ACTIVE, hesap.getStatus()); // R-1.6
+    }
+
+    // BVA-14 | R-1.4: başlangıç bakiyesi -0,01 → reddedilir. Rapor: H-01
+    @Tag("hata")
+    @Test
+    void createAccount_eksiBirKurus_reddedilmeli() {
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.createAccount("Ayse", "STANDARD", -0.01));
     }
 
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
