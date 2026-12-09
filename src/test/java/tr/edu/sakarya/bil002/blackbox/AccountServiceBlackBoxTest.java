@@ -320,23 +320,72 @@ class AccountServiceBlackBoxTest {
 
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
 
+    // KT-K1 | kaynak ACTIVE, hedef ACTIVE, farklı hesap, bakiye yeterli → başarılı
     @Test
     void transfer_ikisiDeAktif_basarili() {
-        // TODO
+        String kaynak = yeniHesap("STANDARD", 500.0);
+        String hedef = yeniHesap("STANDARD", 100.0);
+        accountService.transfer(kaynak, hedef, 200.0);
+        assertEquals(300.0, bakiye(kaynak), TOLERANS);
+        assertEquals(300.0, bakiye(hedef), TOLERANS);
     }
-
+    // KT-K2 | kaynak FROZEN → reddedilir (409)
     @Test
     void transfer_kaynakDondurulmus_reddedilmeli() {
-        // TODO
+        String kaynak = yeniHesap("STANDARD", 500.0);
+        String hedef = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(kaynak);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 200.0));
+        assertEquals(500.0, bakiye(kaynak), TOLERANS);
+        assertEquals(100.0, bakiye(hedef), TOLERANS);
     }
-
+    // KT-K3 | hedef FROZEN → reddedilir (409). Rapor: H-06
+    @Tag("hata")
     @Test
     void transfer_hedefDondurulmus_reddedilmeli() {
-        // TODO
+        String kaynak = yeniHesap("STANDARD", 500.0);
+        String hedef = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(hedef);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 200.0));
+        assertEquals(500.0, bakiye(kaynak), TOLERANS);
     }
-
+    // KT-K5 | aynı hesap → reddedilir (400). Rapor: H-07
+    @Tag("hata")
     @Test
     void transfer_ayniHesap_reddedilmeli() {
-        // TODO
+        String no = yeniHesap("STANDARD", 500.0);
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(no, no, 100.0));
+    }
+
+
+    // KT-K4 | hedef CLOSED → reddedilir (409). Rapor: H-06
+    @Tag("hata")
+    @Test
+    void transfer_hedefKapali_reddedilmeli() {
+        String kaynak = yeniHesap("STANDARD", 500.0);
+        String hedef = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(hedef);
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 200.0));
+        assertEquals(500.0, bakiye(kaynak), TOLERANS);
+    }
+
+    // KT-K6 | bakiye yetersiz → reddedilir (422)
+    @Test
+    void transfer_yetersizBakiye_reddedilmeli() {
+        String kaynak = yeniHesap("STANDARD", 100.0);
+        String hedef = yeniHesap("STANDARD", 0.0);
+        assertThrows(InsufficientBalanceException.class, () -> accountService.transfer(kaynak, hedef, 100.01));
+        assertEquals(100.0, bakiye(kaynak), TOLERANS);
+        assertEquals(0.0, bakiye(hedef), TOLERANS);
+    }
+
+    // KT-K7 | bakiyenin tamamı transfer edilebilir (R-4.5)
+    @Test
+    void transfer_tamBakiye_basarili() {
+        String kaynak = yeniHesap("STANDARD", 100.0);
+        String hedef = yeniHesap("STANDARD", 0.0);
+        accountService.transfer(kaynak, hedef, 100.0);
+        assertEquals(0.0, bakiye(kaynak), TOLERANS);
+        assertEquals(100.0, bakiye(hedef), TOLERANS);
     }
 }
