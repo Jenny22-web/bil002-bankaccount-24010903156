@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tr.edu.sakarya.bil002.dto.AccountSummary;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.Transaction;
 import tr.edu.sakarya.bil002.model.TransactionStatus;
@@ -44,6 +45,21 @@ public class TransactionService {
                 .findByAccountNumberAndTypeAndStatus(accountNumber, TransactionType.WITHDRAWAL,
                         TransactionStatus.SUCCESS)
                 .stream()
+                .mapToDouble(Transaction::getAmount)
+                .sum();
+    }
+
+    @Transactional(readOnly = true)
+    public AccountSummary getSummary(String accountNumber) {
+        List<Transaction> history = getHistory(accountNumber);
+        double totalDeposited = sumSuccessful(history, TransactionType.DEPOSIT);
+        double totalWithdrawn = sumSuccessful(history, TransactionType.WITHDRAWAL);
+        return new AccountSummary(totalDeposited, totalWithdrawn, history.size());
+    }
+
+    private double sumSuccessful(List<Transaction> history, TransactionType type) {
+        return history.stream()
+                .filter(t -> t.getType() == type && t.getStatus() == TransactionStatus.SUCCESS)
                 .mapToDouble(Transaction::getAmount)
                 .sum();
     }
