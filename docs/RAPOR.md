@@ -26,6 +26,8 @@ Bir davranışı hata saymak için tek ölçüt `docs/GEREKSINIMLER.md` belgesid
 
 ---
 
+# KISIM 1 — BankAccount API Testleri
+
 ## 1. Statik Test Sonuçları
 (Checkstyle + IntelliJ IDEA "Inspect Code" + elle kod incelemesi)
 
@@ -273,6 +275,22 @@ Koleksiyon: `docs/postman/bankaccount.postman_collection.json` (20 istek, her is
 
 ![Postman Collection Runner — canlı servis](img/postman_canli.png)
 
+### 6.3 Canlı Servis Kabul ve Keşif Testi
+
+Canlı servise (`https://lab.mykucukkara.com/s/<token>/`) yalnızca API üzerinden erişilerek `GEREKSINIMLER.md` kuralları sistematik olarak denendi (Postman koleksiyonu, 20 istek; her senaryoda yeni hesap açıldı).
+
+| Hata | İhlal edilen kural | Canlı serviste kanıt | Yalnızca canlı servis / eşzamanlılıkla mı bulundu? |
+|------|--------------------|----------------------|-----------------------------------------------------|
+| H-01 | R-1.4 | API-18: 400 yerine 201 | Hayır (yerelde de var) |
+| H-04 | R-3.3 | API-15: 409 yerine 200 | Hayır |
+| H-06 | R-4.3 | API-16: 409 yerine 200 | Hayır |
+| H-07 | R-4.4 | API-17: 400 yerine 200 | Hayır |
+| H-08 | R-5.1 | API-14: 409 yerine 200 | Hayır |
+| H-13 | R-10.2 | API-19: 404 yerine 200 | Hayır (yerelde MockMvc ile de bulundu) |
+| **H-14** | **R-2.5** | JMeter: 50 eşzamanlı kullanıcı, 9.040 TL kayıp (Bölüm 7) | **Evet — yalnızca canlı serviste ve eşzamanlı yük altında ortaya çıktı** |
+
+**Sonuç:** Yerelde bulunan hataların canlı serviste de aynen var olduğu doğrulandı (kod aynıdır). **H-14** ise tek isteklerle hiç görünmedi; yalnızca canlı servise karşı eşzamanlı yük uygulandığında bulundu.
+
 ---
 
 ## 7. Performans Testleri
@@ -476,24 +494,21 @@ Dosya: `.github/workflows/ci.yml`. Her `push`'ta sırasıyla: Checkstyle → hat
 
 ## K2.1 Seçilen Uygulama
 
-**SauceDemo** — [https://www.saucedemo.com](https://www.saucedemo.com). Test otomasyonu alıştırması için hazırlanmış bir demo e-ticaret sitesi: giriş, ürün listeleme/sıralama, sepet ve ödeme akışı içerir. Sabit test kullanıcıları (`standard_user`, `locked_out_user`) ve sabit ürün verisi olduğu için senaryolar tekrarlanabilir.
+- **Site / uygulama:** SauceDemo — [https://www.saucedemo.com](https://www.saucedemo.com)
+- **Neden seçildi:** Test otomasyonu için hazırlanmış, herkese açık ve kararlı bir demo e-ticaret sitesi. Sabit demo kullanıcıları (`standard_user`, `locked_out_user`) ve sabit ürün verisi olduğu için senaryolar tekrarlanabilir; CAPTCHA, 2FA veya gerçek ödeme yok.
+- **Test edilen akışlar:** (1) giriş / çıkış, (2) ürün listesini sıralama, (3) sepete ekleme / çıkarma, (4) ödeme (checkout) — 4 farklı sayfa/işlev.
 
 **Teknolojiler:** Java 17, Maven, Selenium 4.27, Cucumber 7.20, JUnit 5 Platform Suite, Selenium Manager (chromedriver'ı otomatik indirir), Google Chrome.
 
 ## K2.2 Senaryo Tablosu
 
-| Feature Dosyası | Senaryo | Tür | Sonuç |
-|-----------------|---------|-----|-------|
-| `giris.feature` | Geçerli kullanıcı giriş yapar | Scenario | ✔ |
-| `giris.feature` | Geçersiz bilgilerle giriş reddedilir (kilitli kullanıcı, yanlış şifre, boş kullanıcı adı, boş şifre) | Scenario Outline (4 örnek) | ✔ ✔ ✔ ✔ |
-| `giris.feature` | Kullanıcı menüden çıkış yapar | Scenario | ✔ |
-| `urun_siralama.feature` | Ürünler seçilen ölçüte göre sıralanır (A→Z, Z→A, fiyat artan, fiyat azalan) | Scenario Outline (4 örnek) | ✔ ✔ ✔ ✔ |
-| `sepet.feature` | Sepete tek ürün eklenir | Scenario | ✔ |
-| `sepet.feature` | Birden fazla ürün eklenince sepet simgesi güncellenir | Scenario | ✔ |
-| `sepet.feature` | Sepetten ürün çıkarılır | Scenario | ✔ |
-| `odeme.feature` | Sipariş başarıyla tamamlanır (ara toplam 39,98 $ kontrolü) | Scenario | ✔ |
-| `odeme.feature` | Eksik ödeme bilgisinde uyarı gösterilir (ad, soyad, posta kodu) | Scenario Outline (3 örnek) | ✔ ✔ ✔ |
-| **Toplam** | **4 feature, 17 senaryo** (3 Scenario Outline) | | **17/17 ✔** |
+| Feature Dosyası | Senaryo Sayısı | Pozitif/Negatif | Scenario Outline? | Kısa Açıklama | Sonuç |
+|-----------------|:--------------:|:---------------:|:-----------------:|---------------|:-----:|
+| `giris.feature` | 6 | 2 pozitif / 4 negatif | Evet (4 örnek) | Geçerli giriş, menüden çıkış; kilitli kullanıcı, yanlış şifre, boş kullanıcı adı, boş şifre | 6/6 ✔ |
+| `urun_siralama.feature` | 4 | 4 pozitif | Evet (4 örnek) | Ad A→Z, Z→A, fiyat artan, fiyat azalan sıralama; ilk ürün ve sıralama doğrulanır | 4/4 ✔ |
+| `sepet.feature` | 3 | 3 pozitif | Hayır | Tek ürün ekleme, birden fazla ürün (sepet simgesi), sepetten çıkarma | 3/3 ✔ |
+| `odeme.feature` | 4 | 1 pozitif / 3 negatif | Evet (3 örnek) | Sipariş tamamlama (ara toplam 39,98 $); eksik ad, soyad, posta kodu uyarıları | 4/4 ✔ |
+| **Toplam** | **17** | **10 pozitif / 7 negatif** | **3 Scenario Outline** | 4 feature, 4 farklı sayfa/işlev | **17/17 ✔** |
 
 **Örnek (`giris.feature`):**
 
