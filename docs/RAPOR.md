@@ -16,7 +16,7 @@
 | Beyaz kutu testleri | 24 test — `service` paketinde **%100 dal (branch)** ve **%100 komut** kapsamı |
 | TDD | `GET /api/accounts/{no}/summary` — 3 commit (red → green → refactor) |
 | BDD | 5 feature dosyası + hocanın örneği, 39 senaryo (26 geçti, 13 `@hata`) |
-| Entegrasyon (MockMvc) | 29 test, tüm endpoint'ler için başarılı ve hatalı istek |
+| Entegrasyon (MockMvc) | 30 test, tüm endpoint'ler için başarılı ve hatalı istek |
 | Postman (canlı servis) | 20 istek, 29 doğrulama: 23 geçti, 6 hata (beklenen) |
 | Performans (JMeter) | 50 kullanıcı × 60 sn, 4224 istek — eşzamanlılık hatası bulundu |
 | Kısım 2 (SauceDemo) | 4 feature, 17 senaryo, 5 sayfa nesnesi — 17/17 geçti, CI yeşil |
@@ -100,6 +100,21 @@ En küçük para birimi 0,01 TL'dir (G-1). Her sınırın altı / kendisi / üst
 | Test ID | KT-K1 | KT-K2 | KT-K3 | KT-K4 | KT-K5 | KT-K6 | KT-K7 |
 | Test Metodu | `transfer_ikisiDeAktif_basarili` | `transfer_kaynakDondurulmus_reddedilmeli` | `transfer_hedefDondurulmus_reddedilmeli` | `transfer_hedefKapali_reddedilmeli` | `transfer_ayniHesap_reddedilmeli` | `transfer_yetersizBakiye_reddedilmeli` | `transfer_tamBakiye_basarili` |
 | Sonuç | ✔ | ✔ | ✘ H-06 | ✘ H-06 | ✘ H-07 | ✔ | ✔ |
+
+### 2.3.2 Karar Tablosu (Limit kuralları: hesap türü × tutar, Gereksinimler Bölüm 3)
+
+| Kural | Hesap türü | İşlem | Tutar | Limit içinde mi? | Beklenen eylem | Test ID | Sonuç |
+|-------|-----------|-------|-------|------------------|----------------|---------|-------|
+| L1 | STANDARD | Tek seferlik yatırma | 10.000,00 | E (sınır dahil) | Kabul | BVA-03 | ✔ |
+| L2 | STANDARD | Tek seferlik yatırma | 10.000,01 | H | 422 | BVA-04 | ✔ |
+| L3 | PREMIUM | Tek seferlik yatırma | 50.000,00 | E (sınır dahil) | Kabul | BVA-05 | ✔ |
+| L4 | PREMIUM | Tek seferlik yatırma | 50.000,01 | H | 422 | BVA-06 | ✔ |
+| L5 | STANDARD | Günlük çekim | 5.000,00 | E (sınır dahil) | Kabul | BVA-09 | ✔ |
+| L6 | STANDARD | Günlük çekim | 5.000,01 | H | 422 | BVA-10 | ✔ |
+| L7 | PREMIUM | Günlük çekim | 20.000,00 | E (sınır dahil) | Kabul | BVA-11 | ✘ H-05 |
+| L8 | PREMIUM | Günlük çekim | 20.000,01 | H | 422 | BVA-12 | ✔ |
+
+Bu tablo, hesap türü ve işlem türüne göre değişen limit kurallarının tüm birleşimlerini kapsar. Kural birleşimleri sınır değer testleriyle (Bölüm 2.2) uygulanmıştır; L7 kuralı H-05 hatasını ortaya çıkardı.
 
 ### 2.4 Durum Geçiş Tablosu (Gereksinimler §4.2 — 11 satırın tamamı)
 
@@ -220,7 +235,7 @@ Scenario: Bakiyenin tamamını çekme (R-3.4)
 
 ### 6.1 MockMvc entegrasyon testleri
 
-Test sınıfı: `src/test/java/tr/edu/sakarya/bil002/integration/AccountControllerIntegrationTest.java` (29 test; Spring Boot + MockMvc, gerçek HTTP katmanı ve `GlobalExceptionHandler` dahil).
+Test sınıfı: `src/test/java/tr/edu/sakarya/bil002/integration/AccountControllerIntegrationTest.java` (30 test; Spring Boot + MockMvc, gerçek HTTP katmanı ve `GlobalExceptionHandler` dahil).
 
 | Test ID | Metot | Endpoint | Beklenen Kod | Gerçekleşen Kod | Sonuç |
 |---------|-------|----------|--------------|-----------------|-------|
@@ -253,8 +268,9 @@ Test sınıfı: `src/test/java/tr/edu/sakarya/bil002/integration/AccountControll
 | IT-27 | POST | `/api/transactions/transfer` (yetersiz bakiye) | 422 | 422 | ✔ |
 | IT-28 | POST | `/api/transactions/transfer` (alıcı yok) | 404 | 404 | ✔ |
 | IT-29 | GET | `/api/transactions/{no}` | 200 | 200 | ✔ |
+| IT-30 | GET | `/api/transactions/0000000000` (olmayan) | 404 | 404 | ✔ |
 
-**Sonuç:** 29 test — 27 ✔, 2 ✘ (`@Tag("hata")`: IT-03 → H-01, IT-07 → H-13).
+**Sonuç:** 30 test — 28 ✔, 2 ✘ (`@Tag("hata")`: IT-03 → H-01, IT-07 → H-13).
 
 ### 6.2 Postman — canlı servis (`https://lab.mykucukkara.com/s/<token>/`)
 

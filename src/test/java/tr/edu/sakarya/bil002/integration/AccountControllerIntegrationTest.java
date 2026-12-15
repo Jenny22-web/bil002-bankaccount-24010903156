@@ -316,4 +316,11 @@ class AccountControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
     }
+
+    // IT-30 | alternatif yol, olmayan hesap → 404
+    @Test
+    void transactionsAlternatifYol_olmayanHesap_404Donmeli() throws Exception {
+        mockMvc.perform(get("/api/transactions/{no}", OLMAYAN))
+                .andExpect(status().isNotFound());
+    }
 }
