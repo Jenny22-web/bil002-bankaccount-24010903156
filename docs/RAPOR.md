@@ -2,7 +2,7 @@
 
 **Öğrenci Adı:** Josefina Elawar Da Costa  
 **Öğrenci No:** 24010903156  
-**Tarih:** 18.12.2026  
+**Tarih:** 15git add docs/RAPOR.md.12.2026  
 **Kısım 1 Repo URL (BankAccount API):** [https://github.com/Jenny22-web/bil002-bankaccount-24010903156](https://github.com/Jenny22-web/bil002-bankaccount-24010903156)  
 **Kısım 2 Repo URL (Selenium + Cucumber):** [https://github.com/Jenny22-web/bil002-selenium-24010903156](https://github.com/Jenny22-web/bil002-selenium-24010903156)
 
